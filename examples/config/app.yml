@@ -1,0 +1,54 @@
+llm:
+  kind: openai_compatible
+  base_url: "https://api.aabao.top/v1"
+  api_key: "nope"
+  model: "gpt-4.1-mini"
+  params:
+    temperature: 0.2
+
+llm_planner:
+  kind: openai_compatible
+  base_url: "https://api.aabao.top/v1"
+  api_key: "nope"
+  model: "gpt-4.1-mini"
+  params:
+    temperature: 0.0
+
+llm_intent:
+  kind: openai_compatible
+  base_url: "https://api.aabao.top/v1"
+  api_key: "nope"
+  model: "gpt-4.1-mini"
+  params:
+    temperature: 0.0
+
+embedding:
+  kind: openai_compatible
+  base_url: "https://api.aabao.top/v1"
+  api_key: "nope"
+  model: "text-embedding-3-small"
+
+
+vectorstore:
+  kind: sqlite
+  path: "data/vectorstore.sqlite3"
+  namespace: "erp"
+
+tools:
+  enabled: true
+
+cache:
+  kind: memory
+  enabled: true
+  ttl_s: 30
+  max_entries: 2048
+  sqlite_path: "data/query_cache.sqlite3"
+
+db:
+  kind: mysql
+  host: "localhost"
+  port: 3306
+  user: "root"
+  password: "root"
+  database: "intelligent_customer_service"
+  charset: "utf8mb4"

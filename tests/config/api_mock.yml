@@ -1,0 +1,31 @@
+llm:
+  kind: openai_compatible
+  base_url: "http://127.0.0.1:18080"
+  api_key: "dummy"
+  model: "mock-chat"
+  params: {}
+
+embedding:
+  kind: openai_compatible
+  base_url: "http://127.0.0.1:18080"
+  api_key: "dummy"
+  model: "mock-embedding"
+  params: {}
+
+vectorstore:
+  kind: sqlite
+  path: "data/test_vectorstore.sqlite3"
+  namespace: "test"
+
+tools:
+  enabled: true
+
+db:
+  kind: mysql
+  host: "localhost"
+  port: 3306
+  user: "root"
+  password: "root"
+  database: "intelligent_customer_service"
+  charset: "utf8mb4"
+
