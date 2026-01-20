@@ -14,6 +14,8 @@ from erp_agent_core.db.mysql import MySQLDatabase
 from erp_agent_core.embedding.mock_hash import MockHashEmbeddingClient
 from erp_agent_core.embedding.openai_compatible import OpenAICompatibleEmbeddingClient
 from erp_agent_core.indexing.indexer import ERPIndexer
+from erp_agent_core.llm.fallback import FallbackChatClient
+from erp_agent_core.llm.mock_rule import MockRuleChatClient
 from erp_agent_core.llm.openai_compatible import OpenAICompatibleChatClient
 from erp_agent_core.query_engine import QueryEngine, QueryRegistry, register_table_queries
 from erp_agent_core.tools.base import ToolContext
@@ -47,7 +49,16 @@ def main() -> int:
     else:
         embedder = OpenAICompatibleEmbeddingClient(cfg.embedding)
     indexer = ERPIndexer(db=db, embedder=embedder, vectorstore=vs, schema=cfg.db.database, query_registry=reg)
-    indexer.index_schema()
+    try:
+        indexer.index_schema()
+    except Exception as e:
+        # Some OpenAI-compatible gateways don't support embeddings (or restrict models), which would break the demo.
+        # Fall back to local deterministic embeddings so the rest of the agent demo can run end-to-end.
+        print("!! WARNING: embedding/indexing failed; falling back to mock_hash embeddings for demo.")
+        print("!! embedding error:", type(e).__name__, str(e))
+        embedder = MockHashEmbeddingClient(cfg.embedding.model_copy(update={"kind": "mock_hash", "dims": cfg.embedding.dims or 256}))
+        indexer = ERPIndexer(db=db, embedder=embedder, vectorstore=vs, schema=cfg.db.database, query_registry=reg)
+        indexer.index_schema()
 
     tools = ToolRegistry()
     tools.register(ERPQueryTool(engine))
@@ -56,9 +67,10 @@ def main() -> int:
 
     planner_cfg = cfg.llm_planner or cfg.llm
     intent_cfg = cfg.llm_intent or planner_cfg
-    planner = OpenAICompatibleChatClient(planner_cfg)
-    intent = OpenAICompatibleChatClient(intent_cfg)
-    answer = OpenAICompatibleChatClient(cfg.llm)
+    mock_llm = MockRuleChatClient()
+    planner = FallbackChatClient(OpenAICompatibleChatClient(planner_cfg), mock_llm)
+    intent = FallbackChatClient(OpenAICompatibleChatClient(intent_cfg), mock_llm)
+    answer = FallbackChatClient(OpenAICompatibleChatClient(cfg.llm), mock_llm)
 
     agent = ErpAgent(intent_llm=intent, planner_llm=planner, answer_llm=answer, tools=tools)
 

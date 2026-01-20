@@ -13,6 +13,8 @@ from erp_agent_core.cache.memory_cache import MemoryCache
 from erp_agent_core.db.mysql import MySQLDatabase
 from erp_agent_core.embedding.mock_hash import MockHashEmbeddingClient
 from erp_agent_core.llm.base import ChatMessage
+from erp_agent_core.llm.fallback import FallbackChatClient
+from erp_agent_core.llm.mock_rule import MockRuleChatClient
 from erp_agent_core.llm.openai_compatible import OpenAICompatibleChatClient
 from erp_agent_core.query_engine import QueryEngine, QueryRegistry, QuerySpec, register_table_queries
 from erp_agent_core.tools.base import ToolContext
@@ -90,9 +92,11 @@ def main() -> int:
 
     planner_cfg = cfg.llm_planner or cfg.llm
     intent_cfg = cfg.llm_intent or planner_cfg
-    planner = OpenAICompatibleChatClient(planner_cfg)
-    intent = OpenAICompatibleChatClient(intent_cfg)
-    answer = OpenAICompatibleChatClient(cfg.llm)
+    # Keep the demo runnable if the remote OpenAI-compatible gateway is unavailable.
+    mock_llm = MockRuleChatClient()
+    planner = FallbackChatClient(OpenAICompatibleChatClient(planner_cfg), mock_llm)
+    intent = FallbackChatClient(OpenAICompatibleChatClient(intent_cfg), mock_llm)
+    answer = FallbackChatClient(OpenAICompatibleChatClient(cfg.llm), mock_llm)
 
     agent = ErpAgent(intent_llm=intent, planner_llm=planner, answer_llm=answer, tools=tools, max_steps=3)
 

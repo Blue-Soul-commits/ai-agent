@@ -34,14 +34,15 @@ class ERPIndexer:
         self._qr = query_registry
 
     def index_schema(self) -> IndexStats:
+        # NOTE: PyMySQL uses printf-style formatting; avoid literal '%' in SQL strings.
         cols = self._db.query(
             """
-            SELECT table_name, column_name, data_type, column_type
+            SELECT TABLE_NAME AS table_name, COLUMN_NAME AS column_name, DATA_TYPE AS data_type, COLUMN_TYPE AS column_type
             FROM information_schema.columns
-            WHERE table_schema=%s AND table_name LIKE 'erp\\_%'
+            WHERE table_schema=%s AND table_name LIKE %s
             ORDER BY table_name, ordinal_position
             """,
-            (self._schema,),
+            (self._schema, r"erp\_%"),
         )
         by_table: dict[str, list[dict[str, Any]]] = {}
         for r in cols:
@@ -111,9 +112,10 @@ class ERPIndexer:
         return IndexStats(docs_upserted=len(docs))
 
     def index_all_rows(self, *, limit_per_table: int = 500, pk: str = "id") -> IndexStats:
+        # NOTE: PyMySQL uses printf-style formatting; avoid literal '%' in SQL strings.
         tables = self._db.query(
-            "SELECT table_name FROM information_schema.tables WHERE table_schema=%s AND table_name LIKE 'erp\\_%'",
-            (self._schema,),
+            "SELECT TABLE_NAME AS table_name FROM information_schema.tables WHERE table_schema=%s AND table_name LIKE %s",
+            (self._schema, r"erp\_%"),
         )
         total = 0
         for r in tables:

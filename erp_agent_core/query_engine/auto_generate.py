@@ -18,14 +18,17 @@ def register_table_queries(db: MySQLDatabase, registry: QueryRegistry, *, schema
     - list: supports optional filters on common columns + pagination
     - stats: count + status distribution if status exists
     """
+    # NOTE: information_schema uses uppercase column names (TABLE_NAME/COLUMN_NAME).
+    # Some MySQL drivers preserve the original casing for dict keys even if you write `table_name` in SQL.
+    # Use explicit aliases to ensure stable keys across environments.
     tables = db.query(
-        "SELECT table_name FROM information_schema.tables WHERE table_schema=%s AND table_name LIKE %s",
+        "SELECT TABLE_NAME AS table_name FROM information_schema.tables WHERE table_schema=%s AND TABLE_NAME LIKE %s",
         (schema, f"{table_prefix}%"),
     )
     for row in tables:
         table = row["table_name"]
         cols_rows = db.query(
-            "SELECT column_name FROM information_schema.columns WHERE table_schema=%s AND table_name=%s",
+            "SELECT COLUMN_NAME AS column_name FROM information_schema.columns WHERE table_schema=%s AND table_name=%s",
             (schema, table),
         )
         cols = {r["column_name"] for r in cols_rows}
